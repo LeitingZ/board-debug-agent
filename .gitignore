@@ -1,2 +1,4 @@
 /.kicad-local/
 __pycache__/
+reports/
+.env
