@@ -1,0 +1,21 @@
+PACKAGE 'wson-6-1ep_2x2mm_p0_65mm_ep1x1_6mm'
+CLASS IC
+PINCOUNT 7
+PINORDER MAIN ,
+	SCL__1,
+	GND__2,
+	ALERT__3,
+	ADD0__4,
+	V+__5,
+	SDA__6,
+	EP__7
+FUNCTION MAIN MAIN ,
+	1,
+	2,
+	3,
+	4,
+	5,
+	6,
+	7
+PACKAGEPROP VALUE TMP117AIDRVR
+END
