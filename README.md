@@ -1,5 +1,7 @@
 # 板卡调试助手（AI Agent）
 
+#嘉立创EDA AI生态热身赛
+
 嘉立创 EDA AI Agent 赛道项目的 M1 原型，涵盖网表解析、串口通信接口和三种总线模拟演示。
 
 已新增 RP2040-Zero＋AHT20 的 MicroPython 固件、电脑端读取工具，以及 Agent 工具调用流程。接线、烧录和运行命令见 [AHT20 上手说明](AHT20-START.md)。
