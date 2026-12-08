@@ -107,8 +107,10 @@ class EnvironmentTests(unittest.TestCase):
         with patch('agent.urllib.request.urlopen', side_effect=http):
             trace = []
             answer = run_agent('读取温湿度', APIModel('test-model', 'fixture-key'),
-                               lambda: read_environment(SimulatedEnvironmentPort(), 'simulation'), trace)
+                               lambda: read_environment(SimulatedEnvironmentPort(), 'simulation'), trace,
+                               project_context={'connector': 'J1', 'signal': 'SDA'})
         self.assertEqual(len(requests), 2)
+        self.assertIn('J1', requests[0]['messages'][1]['content'])
         self.assertEqual(requests[1]['messages'][-1]['role'], 'tool')
         self.assertIn('25.0', answer)
 
