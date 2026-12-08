@@ -32,3 +32,5 @@ python host_cdc.py --simulate
 
 `eda/` 和 `fixtures/` 提供 KiCad 示例及其导出样本。[串口协议](CDC-PROTOCOL.md)说明主机与接口板的通信约定，[硬件设计](HARDWARE-DESIGN.md)记录设计方案。
 
+
+Windows 图形界面入口为 `desktop.py`，EXE 使用及打包方法见 [Windows 桌面程序说明](BUILD-WINDOWS.md)。
