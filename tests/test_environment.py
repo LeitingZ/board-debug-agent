@@ -20,6 +20,43 @@ class EnvironmentTests(unittest.TestCase):
         data = result['measurement']
         self.assertEqual((data['temperature_C'], data['humidity_pct']), (25.0, 50.0))
         self.assertTrue(data['crc_ok'])
+        self.assertEqual(data['status_hex'], '0x08')
+
+    def test_calibrated_status_without_reserved_bit(self):
+        for status in (0x08, 0x0C, 0x18, 0x1C):
+            raw = bytes([status, 0x80, 0, 6, 0, 0])
+            with self.subTest(status=status):
+                self.assertEqual(decode_frame(raw + bytes([crc8(raw)]))['temperature_C'], 25)
+
+    def test_initializes_uncalibrated_sensor(self):
+        class NeedsInitialization(FakeI2C):
+            def __init__(self):
+                super().__init__()
+                self.ready = False
+                self.commands = []
+
+            def writeto(self, address, data):
+                self.commands.append(data)
+                if data == b'\xbe\x08\x00':
+                    self.ready = True
+                return super().writeto(address, data)
+
+            def readfrom(self, address, length):
+                if length == 1:
+                    return b'\x08' if self.ready else b'\x00'
+                return super().readfrom(address, length)
+
+        bus = NeedsInitialization()
+        sensor = AHT20(bus, FakeClock())
+        self.assertEqual(sensor.read()['temperature_C'], 25)
+        self.assertEqual(bus.commands.count(b'\xbe\x08\x00'), 1)
+        sensor.read()
+        self.assertEqual(bus.commands.count(b'\xbe\x08\x00'), 1)
+
+    def test_reserved_bit_does_not_substitute_for_calibration(self):
+        raw = bytes([0x10, 0x80, 0, 6, 0, 0])
+        with self.assertRaisesRegex(SensorError, 'calibration_required_status_0x10'):
+            decode_frame(raw + bytes([crc8(raw)]))
 
     def test_negative_temperature_and_shared_nibble(self):
         humidity, temperature = 0xABCDE, 0x30000
