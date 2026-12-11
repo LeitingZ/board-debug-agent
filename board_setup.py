@@ -84,6 +84,8 @@ def work(port_name, log):
         log('I²C 扫描结果：' + ', '.join(hex(a) for a in addresses))
         if 0x38 not in addresses:
             raise RuntimeError('没有找到 AHT20（0x38）。请断电后核对 VDD→3V3、GND→GND、SDA→4、SCL→5。')
+        status = json.loads(transport.exec("_i2c=I2C(0,sda=Pin(4),scl=Pin(5),freq=100000); _i2c.writeto(0x38,b'\\x71'); print(json.dumps(_i2c.readfrom(0x38,1)[0]))"))
+        log('AHT20 写入前原始状态：0x%02X，CAL 位为 %s。' % (status, 1 if status & 0x08 else 0))
         install(transport, files, data_dir / 'backups', log)
         log('程序写入完成，正在重启开发板……')
         try:
@@ -112,7 +114,7 @@ def work(port_name, log):
                     sample = read_environment(port, 'serial')
                     samples.append(sample)
                     value = sample['measurement']
-                    log('真实读取：温度 %s °C，湿度 %s %%RH，CRC 通过。' % (value['temperature_C'], value['humidity_pct']))
+                    log('真实读取：温度 %s °C，湿度 %s %%RH，CRC 通过，状态 %s。' % (value['temperature_C'], value['humidity_pct'], value.get('status_hex', 'unknown')))
                     time.sleep(1)
             break
         except Exception as exc:
@@ -132,7 +134,7 @@ class SetupWindow:
     def __init__(self, root):
         self.root = root
         self.busy = False
-        root.title('AHT20 程序写入与实物测试')
+        root.title('AHT20 程序写入与实物测试 v1.1')
         root.geometry('780x560')
         self.queue = queue.Queue()
         self.port = tk.StringVar()
