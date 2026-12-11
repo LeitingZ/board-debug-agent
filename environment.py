@@ -47,15 +47,15 @@ class FakeI2C:
     def writeto(self, address, data):
         if self.fault == 'disconnected':
             raise OSError('fixture disconnected')
-        if address != 0x38 or data not in (b'\x71', b'\xac\x33\x00'):
+        if address != 0x38 or data not in (b'\x71', b'\xac\x33\x00', b'\xbe\x08\x00'):
             raise ValueError('unexpected fixture command')
 
     def readfrom(self, address, length):
         from firmware.aht20 import crc8
         if length == 1:
-            return b'\x00' if self.fault == 'uncalibrated' else b'\x18'
-        # RH=0x80000, T=0x60000; status=0x18.
-        frame = bytearray(b'\x18\x80\x00\x06\x00\x00')
+            return b'\x00' if self.fault == 'uncalibrated' else b'\x08'
+        # RH=0x80000, T=0x60000; CAL enable=1, reserved bit 4=0.
+        frame = bytearray(b'\x08\x80\x00\x06\x00\x00')
         if self.fault == 'busy':
             frame[0] |= 0x80
         frame.append(crc8(frame))
