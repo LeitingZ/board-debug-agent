@@ -22,8 +22,9 @@ def decode_frame(frame):
         raise SensorError('crc_mismatch')
     if frame[0] & 0x80:
         raise SensorError('sensor_busy')
-    if frame[0] & 0x18 != 0x18:
-        raise SensorError('calibration_required')
+    # CAL enable is bit 3. Bit 4 is reserved in common AHT20 revisions.
+    if not frame[0] & 0x08:
+        raise SensorError('calibration_required_status_0x%02x' % frame[0])
     humidity = (frame[1] << 12) | (frame[2] << 4) | (frame[3] >> 4)
     temperature = ((frame[3] & 15) << 16) | (frame[4] << 8) | frame[5]
     return {
@@ -31,6 +32,7 @@ def decode_frame(frame):
         'temperature_C': round(temperature * 200 / 1048576 - 50, 3),
         'humidity_pct': round(humidity * 100 / 1048576, 3),
         'crc_ok': True, 'raw_hex': ''.join('%02x' % b for b in frame),
+        'status_hex': '0x%02x' % frame[0],
     }
 
 
@@ -51,15 +53,26 @@ class AHT20:
         self.clock = clock or Clock()
         self.clock.sleep_ms(100)
 
-    def read(self):
+    def status(self):
         self.bus.writeto(0x38, b'\x71')
         status = self.bus.readfrom(0x38, 1)
         if len(status) != 1:
             raise SensorError('short_status')
-        if status[0] & 0x80:
+        return status[0]
+
+    def read(self):
+        status = self.status()
+        if status & 0x80:
             raise SensorError('sensor_busy')
-        if status[0] & 0x18 != 0x18:
-            raise SensorError('calibration_required')
+        if not status & 0x08:
+            # AHT20 V1.2 initialization command, only when CAL enable is clear.
+            self.bus.writeto(0x38, b'\xbe\x08\x00')
+            self.clock.sleep_ms(20)
+            status = self.status()
+            if status & 0x80:
+                raise SensorError('sensor_busy_after_initialization')
+            if not status & 0x08:
+                raise SensorError('calibration_required_status_0x%02x' % status)
         self.clock.sleep_ms(10)
         self.bus.writeto(0x38, b'\xac\x33\x00')
         started = self.clock.ticks_ms()
