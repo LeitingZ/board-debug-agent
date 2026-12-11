@@ -58,7 +58,7 @@ python environment.py --port COM5 --count 10 --interval 2 --report reports/aht20
 
 `firmware/aht20.py` 使用 0x38 地址，等待上电 100 ms，检查状态后发送 AC 33 00，至少等待 80 ms，再读取 7 字节并检查 CRC8。测量忙状态最多等待约 500 ms。
 
-如果模块状态不满足厂商手册的就绪条件，返回 `calibration_required`，先重新上电并核对器件版本。首版暂未实现手册中的 0x1B、0x1C、0x1E 校准初始化流程，需到货后依据具体器件确认。I²C 波形、USB 枚举和重连也需在实物上验证。
+驱动检查校准使能位 Bit3（0x08），兼容保留位不同的状态值。校准使能位未置位时，发送 AHT20 手册 V1.2 的 BE 08 00 初始化命令，等待后重新检查。如果仍未就绪，返回带原始状态的 calibration_required_status_0xNN。成功结果包含 status_hex，便于排查。此步骤启用器件内部校准系数，测量精度仍需通过参考仪器验证。
 
 ## 验证错误和复测
 
