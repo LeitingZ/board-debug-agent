@@ -2,36 +2,58 @@
 
 #嘉立创EDA AI生态热身赛
 
-嘉立创 EDA AI Agent 赛道项目的 M1 原型，涵盖网表解析、串口通信接口和三种总线模拟演示。
+面向设备研发与样机调试，把测试需求、EDA 网表和真实板卡通信串起来。
 
-已新增 RP2040-Zero＋AHT20 的 MicroPython 固件、电脑端读取工具，以及 Agent 工具调用流程。接线、烧录和运行命令见 [AHT20 上手说明](AHT20-START.md)。
+在线工作台：https://board-debug-agent-web.onrender.com/  
+网站源码：https://github.com/LeitingZ/board-debug-agent-web  
+[目标验收表与提交材料](CONTEST.md) · [AHT20 上手说明](AHT20-START.md) · [视频发布信息](VIDEO-PUBLISH.md)
 
-## Windows 快速开始
+## 已实现
 
-在仓库根目录打开 PowerShell，使用 Python 3 运行以下命令。
+- 网表解析与连接器接线映射；修改 SDA/SCL 网络后可比较引脚变化。
+- RP2040-Zero + AHT20 MicroPython 固件、Windows 写入工具、温湿度读取和 JSON 报告。
+- 电脑客户端与受限工具调用 Agent；离线固定流程与在线 API 模式分别标识。
+- I²C、RS-485、CAN 模拟案例。模拟结果不作为这些总线的实物验收。
+- 网站可输入测试需求、导入部分 EDA 数据、生成测试程序和配套测试接口板设计草稿。
+
+用户 2026-12-11 实物截图显示 AHT20 连续三次读取成功：19.267℃/52.222%RH、19.287℃/52.234%RH、19.287℃/52.259%RH，CRC 均通过。此记录来自截图，尚需归档原始 JSON；[证据说明](evidence/aht20-user-confirmed.md)。
+
+## 实物快速开始
+
+接线：模块 VDD→RP2040 3V3，GND→GND，SDA→GP4，SCL→GP5。使用支持数据传输的 USB-C 线。实际串口号以设备列表为准。
+
+```powershell
+python -m pip install -r requirements.txt
+python environment.py --port COM3 --count 3 --interval 1 --report reports/aht20-live.json
+```
+
+固件安装见 [BOARD-SETUP.md](BOARD-SETUP.md)。AHT20-Board-Setup-v1.1 修复了校准状态位判断，接受 CAL 位有效且保留位为 0 的状态。BMP280 暂未参与采样。
+
+## 软件验证
 
 ```powershell
 python -m unittest discover -s tests -v
 python netlist.py fixtures/tmp117-before.tel --connector J1
 python netlist.py fixtures/tmp117-after.tel --connector J1
-python host_cdc.py --simulate
-'SEND' | python bus_demo.py rs485 '01 03 00 00'
-'SEND' | python bus_demo.py can --id 0x123 '11 22'
+python environment.py --simulate --count 3 --interval 1 --report reports/aht20-simulation.json
+python agent.py "读取温湿度并解释结果" --simulate --offline-model --report reports/agent-offline.json
 ```
 
-## 验收状态
+2026-12-12 本仓库 31 项测试通过。网站另有 Python 与浏览器串口回归检查，以及 `verify_contest.py` 三案例复现入口，运行方式见网站仓库 README。
 
-| 项目 | 当前结果 | 后续验收条件 |
-|---|---|---|
-| 网表解析 | 10 项自动化测试通过。另用嘉立创 EDA 导出网表识别了 J3 的 SDA/SCL 交换和恢复，地线和 VTref 仍需核对。 | 使用源工程核对连接器引脚及电压参考。 |
-| I²C | 模拟读得 TMP117 芯片 ID `0x0117` 和 `24.0 °C`。 | 读取真实 TMP117 芯片 ID 并记录温度。 |
-| RS-485 | 模拟字节回环通过。 | 真实 Modbus RTU 应答的地址、功能码、CRC 和寄存器值符合预期。 |
-| CAN | 模拟标准帧和扩展帧回环通过。 | 真实节点在规定时间内返回预期 ID 和数据。 |
-| AHT20 | 驱动、USB 固件和电脑端入口已实现，CRC、模拟测量和异常反馈已通过软件测试。 | 在已购 RP2040-Zero 和 AHT20 模块上烧录，验证连续读取和断开恢复。 |
-| AI Agent | 函数调用工作流已实现，固定离线调用流程通过测试。 | 配置模型 API 验证自然语言工具调用，再接实物生成报告、执行故障复测。 |
+## 在线 Agent
 
-`eda/` 和 `fixtures/` 提供 KiCad 示例及其导出样本。[串口协议](CDC-PROTOCOL.md)说明主机与接口板的通信约定，[硬件设计](HARDWARE-DESIGN.md)记录设计方案。
+在本地配置 `OPENAI_API_KEY` 与实际可用的 `OPENAI_MODEL`，然后运行：
 
+```powershell
+python agent.py "读取板卡当前温湿度并解释测试结果" --port COM3 --live-model --report reports/agent-live.json
+```
 
-Windows 客户端入口为 `client.py`，提供任务对话、设备连接、网表导入、采样汇总与报告导出。EXE 使用及打包方法见 [Windows 桌面程序说明](BUILD-WINDOWS.md)，客户任务与板卡设计对应关系见 [客户端设计说明](CLIENT-SCOPE.md)。
+密钥留在本地，录屏时隐藏密钥。只有记录了真实模型调用及工具返回，才算在线 Agent 验收通过。离线模式使用固定调用流程，不会请求模型。
 
+## 当前边界
+
+- 板载 3.3V 是接线供电方案，不是 VTref 电压实测，也没有隔离或自动保护的实物证明。
+- 嘉立创 EDA 真实接入需要保留自己的源工程、导出网表和修改前后输出；仓库 KiCad 样例用于软件回归。
+- 网站生成的 PCB、原理图、BOM 和项目 JSON 为设计草稿，需完成封装引脚复核、ERC/DRC 和原生导入验证。
+- 在线模型实测记录、最终演示视频发布链接和新版网站实物复测仍需补齐。
