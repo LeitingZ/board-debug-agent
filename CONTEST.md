@@ -1,28 +1,23 @@
-# 参赛交付验收表
+# 板卡调试助手（AI Agent）验收表
 
-#嘉立创EDA AI生态热身赛
+面向设备研发与样机调试，板卡调试助手根据测试需求和网表生成接线表、测试程序和配套接口板设计草稿。用嘉立创 EDA 导出的三份网表验证了 J3 的 SDA、SCL 交换与恢复。RP2040-Zero 通过 I²C 读取 AHT20，连续三次温湿度采样均通过 CRC 校验。网页实录展示 USB 串口实时同步。Google Gemini 3.1 Flash-Lite 实际调用 read_environment 工具，分析第 13 轮历史实测数据。网站仓库另提供正常采样模拟、CRC 故障拦截、网表改线三个可复现案例。
 
-项目：板卡调试助手（AI Agent）  
-赛道：AI Agent（Agent / Skill / Workflow）  
-客户：设备研发与样机调试。
+| 验收项 | 结果与证据 |
+|---|---|
+| 嘉立创 EDA 网表 | [改线前](evidence/jlc/before.json) J3.1/2 为 SCL/SDA，[交换后](evidence/jlc/swapped.json) 为 SDA/SCL，[恢复后](evidence/jlc/restored.json) 回到 SCL/SDA |
+| 实物采样 | [串口报告](evidence/serial.json) 包含三次原始帧和时间戳 |
+| 在线模型 | [Google Gemini 调用记录](evidence/gemini.json) 使用视频第 13 轮回放数据 16.684 °C、61.721 %RH，与前述三次采样分属不同批次 |
+| 软件案例 | [网站自动验证](https://github.com/LeitingZ/board-debug-agent-web/actions/runs/48943334416) 通过，网站仓库运行 python verify_contest.py |
+| 接口板 | 自动生成草稿，未经生产验证 |
 
-| 目标 | 状态 | 验收方式 |
-|---|---|---|
-| 用户端网站 | 已有在线入口 | 输入需求、上传网表、查看接线与生成文件 |
-| 真实工程接入 | 待归档最终证据 | 嘉立创 EDA 源工程、导出网表、SDA/SCL 改动前后输出 |
-| AHT20 实物通信 | 用户截图连续三次通过 | 补入原始 JSON，复测断开恢复 |
-| Agent 在线模型 | 接口已实现，真实调用待验收 | OpenAI 模型 ID、调用记录、工具返回与解释一致 |
-| 自动软件测试 | 2026-12-12 主仓库 31 项通过；网站修复分支 CI 通过 | 仓库命令与 Actions 日志 |
-| 至少三个案例 | 网站仓库已提供统一执行脚本 | 正常模拟、CRC 错误拦截、网表改线 |
-| 配套测试接口板 | 自动生成设计草稿 | 仍需封装引脚检查、原理图连接检查、ERC/DRC 与导入验证 |
-| 视频 | 录制流程和发布文案已整理 | 最终实物+模型操作视频及公开链接 |
-| 话题 | README 与视频文案包含指定话题 | #嘉立创EDA AI生态热身赛 |
+## 从主仓库根目录复核网表
 
-网站三案例与验收说明：https://github.com/LeitingZ/board-debug-agent-web/blob/main/CONTEST.md  
-已通过的软件修复检查：https://github.com/LeitingZ/board-debug-agent-web/actions/runs/48943334416
+```powershell
+python netlist.py evidence/jlc/before.tel --connector J3
+python netlist.py evidence/jlc/swapped.tel --connector J3
+python netlist.py evidence/jlc/restored.tel --connector J3
+```
 
-## 表单完成情况草稿
+三次输出均为 review_required，退出码 2。信号位置变化已验证，J3.3 的 USB_GND 未被自动归类，J3 缺少独立 VTref，接线仍需人工核对。网表案例与开发板实物测试分别进行。
 
-已实现面向设备研发与样机调试的网页工作台，可输入测试需求并解析部分 EDA 工程/网表数据，输出接线映射、测试程序及配套测试接口板设计草稿。已用 RP2040-Zero 与 AHT20 完成用户实物连续三次温湿度读取，CRC 均通过；提供正常读取模拟、CRC 故障拒绝与 SDA/SCL 改线三个可运行软件案例。在线模型实测、嘉立创 EDA 原始工程归档、接口板工程复核和最终演示视频发布待完成。
-
-应按最终实际证据更新此段，再提交作品。
+模型回答中关于无干扰的推断过强。CRC 通过仅说明该帧未检出传输错误。

@@ -1,0 +1,38 @@
+{
+  "connector": "J3",
+  "scope": "pins listed in export only; verify physical pinout and target voltage",
+  "status": "review_required",
+  "pins": [
+    {
+      "pin": "1",
+      "nets": [
+        "I2C_SCL"
+      ],
+      "signal": "SCL",
+      "reader_terminal": "J1.4",
+      "issue": null
+    },
+    {
+      "pin": "2",
+      "nets": [
+        "I2C_SDA"
+      ],
+      "signal": "SDA",
+      "reader_terminal": "J1.3",
+      "issue": null
+    },
+    {
+      "pin": "3",
+      "nets": [
+        "USB_GND"
+      ],
+      "signal": null,
+      "reader_terminal": null,
+      "issue": "unrecognized or unconnected net"
+    }
+  ],
+  "missing_signals": [
+    "GND",
+    "VTref"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "source": "serial",
+  "ok": true,
+  "samples": [
+    {
+      "source": "serial",
+      "timestamp": "2026-12-11T12:24:48.960315+00:00",
+      "device": {
+        "voltage_measured": false,
+        "capabilities": [
+          "read_aht20"
+        ],
+        "protocol": 1,
+        "scl_gp": 5,
+        "power_mode": "board_3v3_demo",
+        "device": "rp2040-zero-aht20",
+        "sda_gp": 4
+      },
+      "measurement": {
+        "humidity_pct": 52.222,
+        "temperature_C": 19.267,
+        "crc_ok": true,
+        "address": 56,
+        "raw_hex": "0c85b0658a98b2",
+        "status_hex": "0x0c",
+        "sensor": "AHT20"
+      }
+    },
+    {
+      "source": "serial",
+      "timestamp": "2026-12-11T12:24:50.094162+00:00",
+      "device": {
+        "voltage_measured": false,
+        "capabilities": [
+          "read_aht20"
+        ],
+        "protocol": 1,
+        "scl_gp": 5,
+        "power_mode": "board_3v3_demo",
+        "device": "rp2040-zero-aht20",
+        "sda_gp": 4
+      },
+      "measurement": {
+        "humidity_pct": 52.234,
+        "temperature_C": 19.287,
+        "crc_ok": true,
+        "address": 56,
+        "raw_hex": "0c85b8658b01eb",
+        "status_hex": "0x0c",
+        "sensor": "AHT20"
+      }
+    },
+    {
+      "source": "serial",
+      "timestamp": "2026-12-11T12:24:51.226352+00:00",
+      "device": {
+        "voltage_measured": false,
+        "capabilities": [
+          "read_aht20"
+        ],
+        "protocol": 1,
+        "scl_gp": 5,
+        "power_mode": "board_3v3_demo",
+        "device": "rp2040-zero-aht20",
+        "sda_gp": 4
+      },
+      "measurement": {
+        "humidity_pct": 52.259,
+        "temperature_C": 19.287,
+        "crc_ok": true,
+        "address": 56,
+        "raw_hex": "0c85c8858b024e",
+        "status_hex": "0x0c",
+        "sensor": "AHT20"
+      }
+    }
+  ]
+}
